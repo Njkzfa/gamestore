@@ -1,0 +1,19 @@
+{
+  "users": [
+    {"id": 1, "login": "u1", "balance": 1000},
+    {"id": 2, "login": "u2", "balance": 500},
+    {"id": 3, "login": "u3", "balance": 0}
+  ],
+  "items": [
+    {"id": 1, "name": "skin_01", "price": 300, "is_active": true},
+    {"id": 2, "name": "skin_02", "price": 700, "is_active": true},
+    {"id": 3, "name": "skin_03", "price": 100, "is_active": false}
+  ],
+  "operations": [
+    {"user_id": 1, "item_id": 1, "idempotency_key": "k1"},
+    {"user_id": 1, "item_id": 1, "idempotency_key": "k1"},
+    {"user_id": 2, "item_id": 2, "idempotency_key": "k2"},
+    {"user_id": 3, "item_id": 1, "idempotency_key": "k3"},
+    {"user_id": 1, "item_id": 3, "idempotency_key": "k4"}
+  ]
+}

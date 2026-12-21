@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameStore — Панель управления игровым магазином</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-logo">GS</div>
+            <div>
+                <h1>GameStore</h1>
+                <p>Панель управления продажами внутриигровых предметов</p>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <button id="btn-seed" class="btn btn-secondary">Заполнить демо-данными</button>
+            <button id="btn-refresh" class="btn btn-primary">Обновить всё</button>
+        </div>
+    </header>
+
+    <nav class="tabs">
+        <button class="tab active" data-tab="dashboard">Дашборд</button>
+        <button class="tab" data-tab="catalog">Каталог</button>
+        <button class="tab" data-tab="users">Пользователи</button>
+        <button class="tab" data-tab="buy">Корзина и покупка</button>
+        <button class="tab" data-tab="inventory">Инвентарь</button>
+        <button class="tab" data-tab="transactions">Транзакции</button>
+    </nav>
+
+    <main class="content">
+        <!-- ДАШБОРД -->
+        <section id="tab-dashboard" class="panel active">
+            <h2>Сводка магазина</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Успешных покупок</span>
+                    <span class="stat-value" id="stat-purchases">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Сумма продаж</span>
+                    <span class="stat-value" id="stat-sum">0 ₽</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Отменено</span>
+                    <span class="stat-value" id="stat-cancelled">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Товаров в каталоге</span>
+                    <span class="stat-value" id="stat-items">0</span>
+                </div>
+            </div>
+            <div class="info-banner">
+                Система автоматизирует бизнес-процесс продажи: каталог → корзина → проверка баланса →
+                идемпотентная оплата → зачисление в инвентарь → журнал транзакций с отменой.
+            </div>
+        </section>
+
+        <!-- КАТАЛОГ -->
+        <section id="tab-catalog" class="panel">
+            <div class="panel-head">
+                <h2>Каталог предметов</h2>
+            </div>
+            <div id="catalog-list" class="table-wrap"></div>
+
+            <div class="form-card">
+                <h3>Добавить предмет</h3>
+                <form id="item-form" class="form-grid">
+                    <label>Название
+                        <input name="name" placeholder="Например, Legendary Skin" required>
+                    </label>
+                    <label>Тип
+                        <select name="type">
+                            <option value="skin">Скин</option>
+                            <option value="currency">Валюта</option>
+                            <option value="pass">Боевой пропуск</option>
+                            <option value="boost">Буст</option>
+                        </select>
+                    </label>
+                    <label>Цена, ₽
+                        <input name="price_rub" type="number" step="0.01" min="0" value="299" required>
+                    </label>
+                    <button type="submit" class="btn btn-primary">Добавить в каталог</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ПОЛЬЗОВАТЕЛИ -->
+        <section id="tab-users" class="panel">
+            <div class="panel-head">
+                <h2>Пользователи</h2>
+            </div>
+            <div id="users-list" class="table-wrap"></div>
+
+            <div class="form-card">
+                <h3>Создать пользователя</h3>
+                <form id="user-form" class="form-grid">
+                    <label>Логин
+                        <input name="login" placeholder="PlayerOne" required>
+                    </label>
+                    <label>Баланс, ₽
+                        <input name="balance" type="number" step="0.01" min="0" value="1000" required>
+                    </label>
+                    <button type="submit" class="btn btn-primary">Создать</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- КОРЗИНА И ПОКУПКА -->
+        <section id="tab-buy" class="panel">
+            <h2>Оформление заказа</h2>
+            <div class="two-col">
+                <div class="card">
+                    <h3>1. Собрать корзину</h3>
+                    <form id="cart-add-form" class="form-grid">
+                        <label>Пользователь
+                            <select id="cart-user"></select>
+                        </label>
+                        <label>Товар
+                            <select id="cart-item"></select>
+                        </label>
+                        <label>Количество
+                            <input id="cart-qty" type="number" min="1" value="1" required>
+                        </label>
+                        <button type="submit" class="btn btn-secondary">Добавить в корзину</button>
+                    </form>
+
+                    <div id="cart-items" class="cart-list"></div>
+                    <div class="cart-total">
+                        Итого: <strong id="cart-total">0 ₽</strong>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>2. Подтвердить оплату</h3>
+                    <p class="hint">Ключ идемпотентности защищает от двойного списания. Повторите с тем же ключом — деньги не спишутся повторно.</p>
+                    <form id="checkout-form" class="form-grid">
+                        <label>Ключ идемпотентности
+                            <input id="checkout-key" value="order-001" required>
+                        </label>
+                        <button type="submit" class="btn btn-success">Оплатить корзину</button>
+                        <button type="button" id="cart-clear" class="btn btn-danger">Очистить</button>
+                    </form>
+                    <pre id="buy-result" class="result-box">Здесь появится результат операции...</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ИНВЕНТАРЬ -->
+        <section id="tab-inventory" class="panel">
+            <h2>Инвентарь пользователя</h2>
+            <div class="toolbar">
+                <select id="inv-user"></select>
+                <button onclick="loadInventory()" class="btn btn-primary">Показать</button>
+            </div>
+            <div id="inventory-list" class="table-wrap"></div>
+        </section>
+
+        <!-- ТРАНЗАКЦИИ -->
+        <section id="tab-transactions" class="panel">
+            <div class="panel-head">
+                <h2>Журнал транзакций</h2>
+                <button onclick="loadTransactions()" class="btn btn-secondary">Обновить</button>
+            </div>
+            <div id="transactions-list" class="table-wrap"></div>
+        </section>
+    </main>
+</div>
+
+<script>
+let catalogItems = [];
+let cart = [];
+
+document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+});
+
+async function api(url, options = {}) {
+    const res = await fetch(url, options);
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    return { ok: res.ok, status: res.status, data };
+}
+
+async function loadStats() {
+    const { data } = await api('/api/stats');
+    document.getElementById('stat-purchases').textContent = data.total_purchases ?? 0;
+    document.getElementById('stat-sum').textContent = (data.total_sum ?? 0) + ' ₽';
+    document.getElementById('stat-cancelled').textContent = data.cancelled ?? 0;
+    document.getElementById('stat-items').textContent = catalogItems.length;
+}
+
+async function loadUsers() {
+    const { data } = await api('/api/users');
+    const list = document.getElementById('users-list');
+    list.innerHTML = `<table>
+        <thead><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Создан</th></tr></thead>
+        <tbody>${data.map(u => `<tr>
+            <td>${u.id}</td>
+            <td><strong>${u.login}</strong></td>
+            <td>${Number(u.balance).toFixed(2)} ₽</td>
+            <td>${u.created_at || ''}</td>
+        </tr>`).join('')}</tbody></table>`;
+
+    const selects = [document.getElementById('cart-user'), document.getElementById('inv-user')];
+    selects.forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = data.map(u =>
+            `<option value="${u.id}">${u.login} — ${Number(u.balance).toFixed(2)} ₽</option>`
+        ).join('');
+        if (prev) sel.value = prev;
+    });
+}
+
+async function loadItems() {
+    const { data } = await api('/api/items');
+    catalogItems = data;
+    const list = document.getElementById('catalog-list');
+    list.innerHTML = `<table>
+        <thead><tr><th>ID</th><th>Название</th><th>Тип</th><th>Цена</th><th>Статус</th><th>Действие</th></tr></thead>
+        <tbody>${data.map(it => `<tr>
+            <td>${it.id}</td>
+            <td><strong>${it.name}</strong></td>
+            <td>${it.type}</td>
+            <td>${Number(it.price_rub).toFixed(2)} ₽</td>
+            <td><span class="badge ${it.is_active ? 'badge-ok' : 'badge-off'}">${it.is_active ? 'Активен' : 'Отключён'}</span></td>
+            <td><button class="btn btn-small" onclick="toggleItem(${it.id})">${it.is_active ? 'Отключить' : 'Включить'}</button></td>
+        </tr>`).join('')}</tbody></table>`;
+
+    const itemSel = document.getElementById('cart-item');
+    const prevItem = itemSel.value;
+    itemSel.innerHTML = data
+        .filter(it => it.is_active)
+        .map(it => `<option value="${it.id}">${it.name} — ${Number(it.price_rub).toFixed(2)} ₽</option>`)
+        .join('');
+    if (prevItem) itemSel.value = prevItem;
+    renderCart();
+    loadStats();
+}
+
+async function toggleItem(id) {
+    await api(`/api/items/${id}/toggle`, { method: 'PATCH' });
+    await loadItems();
+}
+
+document.getElementById('item-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/items', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            name: fd.get('name'),
+            type: fd.get('type'),
+            price_rub: Number(fd.get('price_rub'))
+        })
+    });
+    e.target.reset();
+    await loadItems();
+});
+
+document.getElementById('user-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/users', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            login: fd.get('login'),
+            balance: Number(fd.get('balance'))
+        })
+    });
+    e.target.reset();
+    await loadUsers();
+});
+
+// Корзина
+document.getElementById('cart-add-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const itemId = Number(document.getElementById('cart-item').value);
+    const qty = Math.max(1, Number(document.getElementById('cart-qty').value));
+    if (!itemId) {
+        alert('Сначала добавьте активный товар в каталог');
+        return;
+    }
+    const item = catalogItems.find(i => i.id === itemId);
+    const existing = cart.find(c => c.item_id === itemId);
+    if (existing) existing.quantity += qty;
+    else cart.push({ item_id: itemId, name: item.name, price: Number(item.price_rub), quantity: qty });
+    renderCart();
+});
+
+function renderCart() {
+    const box = document.getElementById('cart-items');
+    if (!cart.length) {
+        box.innerHTML = '<p class="empty">Корзина пуста. Добавьте товары.</p>';
+        document.getElementById('cart-total').textContent = '0 ₽';
+        return;
+    }
+    box.innerHTML = cart.map((c, idx) => `
+        <div class="cart-row">
+            <span>${c.name} × ${c.quantity}</span>
+            <span>${(c.price * c.quantity).toFixed(2)} ₽</span>
+            <button class="btn btn-small btn-danger" onclick="removeCart(${idx})">×</button>
+        </div>
+    `).join('');
+    const total = cart.reduce((s, c) => s + c.price * c.quantity, 0);
+    document.getElementById('cart-total').textContent = total.toFixed(2) + ' ₽';
+}
+
+function removeCart(idx) {
+    cart.splice(idx, 1);
+    renderCart();
+}
+
+document.getElementById('cart-clear').addEventListener('click', () => {
+    cart = [];
+    renderCart();
+});
+
+document.getElementById('checkout-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const userId = Number(document.getElementById('cart-user').value);
+    const key = document.getElementById('checkout-key').value.trim();
+    if (!cart.length) {
+        alert('Корзина пуста');
+        return;
+    }
+    const { data } = await api('/api/checkout', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            user_id: userId,
+            idempotency_key: key,
+            items: cart.map(c => ({ item_id: c.item_id, quantity: c.quantity }))
+        })
+    });
+    document.getElementById('buy-result').textContent = JSON.stringify(data, null, 2);
+    if (data.status === 'success') {
+        cart = [];
+        renderCart();
+        await loadUsers();
+        await loadStats();
+        await loadTransactions();
+    }
+});
+
+async function loadInventory() {
+    const userId = document.getElementById('inv-user').value;
+    const { data } = await api(`/api/inventory/${userId}`);
+    document.getElementById('inventory-list').innerHTML = data.length
+        ? `<table>
+            <thead><tr><th>Товар</th><th>Количество</th><th>Получено</th></tr></thead>
+            <tbody>${data.map(r => `<tr>
+                <td><strong>${r.name}</strong></td>
+                <td>${r.quantity}</td>
+                <td>${r.acquired_at}</td>
+            </tr>`).join('')}</tbody></table>`
+        : '<p class="empty">Инвентарь пуст</p>';
+}
+
+async function loadTransactions() {
+    const { data } = await api('/api/transactions');
+    document.getElementById('transactions-list').innerHTML = data.length
+        ? `<table>
+            <thead><tr><th>ID</th><th>Ключ</th><th>Статус</th><th>Пользователь</th><th>Сумма</th><th>Время</th><th>Действие</th></tr></thead>
+            <tbody>${data.map(r => `<tr>
+                <td>${r.id}</td>
+                <td><code>${r.idempotency_key}</code></td>
+                <td><span class="badge ${r.status === 'success' ? 'badge-ok' : r.status === 'cancelled' ? 'badge-warn' : 'badge-off'}">${r.status}</span></td>
+                <td>${r.user_id}</td>
+                <td>${Number(r.total).toFixed(2)} ₽</td>
+                <td>${r.created_at}</td>
+                <td>${r.status === 'success'
+                    ? `<button class="btn btn-small btn-danger" onclick="cancelTx('${r.idempotency_key}')">Отменить</button>`
+                    : '—'}</td>
+            </tr>`).join('')}</tbody></table>`
+        : '<p class="empty">Транзакций пока нет</p>';
+}
+
+async function cancelTx(key) {
+    if (!confirm(`Отменить транзакцию ${key}? Средства вернутся на баланс, предметы спишутся из инвентаря.`)) return;
+    const { data } = await api(`/api/cancel/${encodeURIComponent(key)}`, { method: 'POST' });
+    alert(JSON.stringify(data, null, 2));
+    await loadUsers();
+    await loadTransactions();
+    await loadStats();
+    await loadInventory();
+}
+
+document.getElementById('btn-refresh').addEventListener('click', async () => {
+    await loadUsers();
+    await loadItems();
+    await loadTransactions();
+    await loadStats();
+});
+
+document.getElementById('btn-seed').addEventListener('click', async () => {
+    const { data } = await api('/api/seed', { method: 'POST' });
+    alert('Демо-данные добавлены: ' + JSON.stringify(data));
+    await loadUsers();
+    await loadItems();
+    await loadTransactions();
+    await loadStats();
+});
+
+// Старт
+(async () => {
+    await loadUsers();
+    await loadItems();
+    await loadTransactions();
+    await loadStats();
+})();
+</script>
+</body>
+</html>
